@@ -1,7 +1,7 @@
 #! /usr/bin/env python3
 
 #
-# Copyright (c) 2025 Advanced Micro Devices, Inc.  All rights reserved.
+# Copyright (c) 2025 - 2026 Advanced Micro Devices, Inc.  All rights reserved.
 #
 # SPDX-License-Identifier: MIT
 #
@@ -264,6 +264,38 @@ def Find_Clock_Files(Chip, Design, Extension):
 
 
 #
+# Remove boot clock marker written by setbootclock (restoreclock).
+#
+def Remove_Boot_Clock_File(Clock_Name):
+    Path = Clock_Dir + Clock_Name + "_boot"
+    try:
+        if os.path.isfile(Path):
+            os.remove(Path)
+            if hasattr(os, "sync"):
+                os.sync()
+    except OSError as E:
+        print("ERROR: failed to remove '%s': %s" % (Path, E))
+        exit(-1)
+
+
+#
+# Persist boot clock selection when no auxiliary EEPROM programming path exists.
+#
+def Create_Boot_Clock_File(Clock_Name, Clock_Design):
+    os.makedirs(Clock_Dir, exist_ok=True)
+    Path = Clock_Dir + Clock_Name + "_boot"
+    Content = Clock_Design + "\n"
+    try:
+        with open(Path, "w", encoding="utf-8") as F:
+            F.write(Content)
+        if hasattr(os, "sync"):
+            os.sync()
+    except OSError as E:
+        print("ERROR: failed to write '%s': %s" % (Path, E))
+        exit(-1)
+
+
+#
 # Main Function
 #
 Num_Args = len(sys.argv) - 1
@@ -280,7 +312,7 @@ Command = sys.argv[5]
 Clock_Name = sys.argv[6]
 
 
-if (Command == "setclock"):
+if (Command == "setclock" or Command == "setbootclock"):
     if not Num_Args == 7:
         print("ERROR: invalid number of arguments")
         exit(-1)
@@ -301,11 +333,18 @@ elif Command == "setclock":
     Program_Clock(I2C_Bus, I2C_Addr, Clock_Name, Runtime_Files)
 
 elif Command == "setbootclock":
-    print("ERROR: command not supported for Si5518: " + Command)
+    Runtime_Files = Find_Clock_Files(Chip, Clock_Design, Runtime_Ext)
+    if not Runtime_Files:
+        print("ERROR: failed to find design clock file '" + Clock_Design + "'")
+        exit(-1)
+
+    Program_Clock(I2C_Bus, I2C_Addr, Clock_Name, Runtime_Files)
+    Create_Boot_Clock_File(Clock_Name, Clock_Design)
 
 elif Command == "restoreclock":
     # RESTART device and boot with image stored in the device's NVM.
     Restart_Dev(I2C_Bus, I2C_Addr, 1)
+    Remove_Boot_Clock_File(Clock_Name)
 
 else:
     print("ERROR: invalid clock command")

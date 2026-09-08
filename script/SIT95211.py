@@ -50,13 +50,17 @@ def Convert_EEPROM(File):
 
 #
 # This function returns all the files with 'EEPROM_Ext' extension
-# that are found in 'Directory' argument.
+# that are found in 'Directory' argument.  When Board_Prefix is set,
+# only filenames that start with that prefix are included so a board
+# does not match another board's default clock design.
 #
-def EEPROM_Files(Directory):
+def EEPROM_Files(Directory, Board_Prefix=None):
     Files = []
     if os.path.exists(Directory):
         for File in os.listdir(Directory):
             if File.endswith(EEPROM_Ext):
+                if Board_Prefix is not None and not File.startswith(Board_Prefix):
+                    continue
                 File_Path = os.path.join(Directory, File)
                 Files.append(File_Path)
     return Files
@@ -175,7 +179,7 @@ def Discover_Clock(I2C_Bus, I2C_Addr, Chip, Clock_Name, Default_Design):
     # with current content of EEPROM to find out which design has been in-effect
     # since boot time.
     #
-    Files = EEPROM_Files(Default_CF_Dir + Chip)
+    Files = EEPROM_Files(Default_CF_Dir + Chip, Board)
     Files += EEPROM_Files(Custom_CF_Dir)
     for File in Files:
         if EEPROM_Compare(File, I2C_Bus, I2C_Addr, 0):

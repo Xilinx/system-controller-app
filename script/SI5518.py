@@ -119,12 +119,14 @@ def Clock_ID(I2C_Bus, I2C_Addr):
             Read_Msg = i2c_msg.read(I2C_Addr, 25)
             Bus.i2c_rdwr(Read_Msg)
             # Configuration ID has limit of 8 bytes.
-            Device_ID = ''.join([chr(num) for num in list(Read_Msg)[11:19]])
+            Device_ID = ''.join([chr(num) for num in list(Read_Msg)[11:19]]).rstrip('\x00')
 
-            if Board in Device_ID:
+            # VRK160 and VRK165 share the same factory-programmed Si5518 design. Match on the common "VRK16" prefix and report
+            # the board-specific Default_Design from JSON.
+            if Board[:-1] in Device_ID:
                 print(Default_Design)
             else:
-                print(Device_ID + "\n")
+                print(Device_ID)
 
     except:
         print("ERROR: failed to obtain clock config ID")

@@ -1,0 +1,78 @@
+{
+	"License" : "Copyright (c) 2026 Advanced Micro Devices, Inc.  All rights reserved. SPDX-License-Identifier: MIT",
+
+	"VMK365" : {
+		"FEATURE" : {
+			"List" : ["eeprom", "bootmode", "temp", "gpio"]
+		},
+		"BOOTMODES" : {
+			"Mode_Lines" : ["SYSCTLR_VERSAL_MODE0", "SYSCTLR_VERSAL_MODE1",
+				"SYSCTLR_VERSAL_MODE2", "SYSCTLR_VERSAL_MODE3"],
+			"Modes" : {
+				"JTAG" : "0x0",
+				"OSPI" : "0x8",
+				"UFS" : "0xb",
+				"SD1_3.0" : "0xe"
+			}
+		},
+		"JTAGSELECTS" : {
+			"Select_Lines" : ["SYSCTLR_JTAG_S0", "SYSCTLR_JTAG_S1"],
+			"Selects" : {
+				"SC" : "0x0",
+				"FTDI" : "0x1",
+				"EXT" : "0x2"
+			}
+		},
+		"Temperature" : {
+			"Name" : "Versal-Gen2",
+			"Sensor" : "versal-isa-0000"
+		},
+		"GPIO_Group" : {
+			"SW1" : {
+				"Name" : "SW1",
+				"Type" : "RW",
+				"GPIO_Lines" : ["SYSCTLR_VERSAL_MODE3", "SYSCTLR_VERSAL_MODE2",
+						"SYSCTLR_VERSAL_MODE1", "SYSCTLR_VERSAL_MODE0"]
+			},
+			"SW1 Readback" : {
+				"Name" : "SW1 Readback",
+				"Type" : "RO",
+				"GPIO_Lines" : ["SYSCTLR_VERSAL_MODE3_READBACK",
+						"SYSCTLR_VERSAL_MODE2_READBACK",
+						"SYSCTLR_VERSAL_MODE1_READBACK",
+						"SYSCTLR_VERSAL_MODE0_READBACK"]
+			},
+			"SW3" : {
+				"Name" : "SW3",
+				"Type" : "RW",
+				"GPIO_Lines" : ["SYSCTLR_JTAG_S1", "SYSCTLR_JTAG_S0"]
+			}
+		},
+		"GPIO" : {
+			"SYSCTLR_JTAG_S0" : "SYSCTRL_MIO26_JTAG_S0",
+			"SYSCTLR_JTAG_S1" : "SYSCTRL_MIO27_JTAG_S1",
+			"SYSCTLR_VERSAL_MODE0" : "SYSCTRL_MIO38_DUT_MODE0",
+			"SYSCTLR_VERSAL_MODE1" : "SYSCTRL_MIO39_DUT_MODE1",
+			"SYSCTLR_VERSAL_MODE2" : "SYSCTRL_MIO40_DUT_MODE2",
+			"SYSCTLR_VERSAL_MODE3" : "SYSCTRL_MIO41_DUT_MODE3",
+			"SYSCTLR_VERSAL_MODE0_READBACK_RO" : "SYSCTRL_MIO42_MODE0_Rdbk",
+			"SYSCTLR_VERSAL_MODE1_READBACK_RO" : "SYSCTRL_MIO43_MODE1_Rdbk",
+			"SYSCTLR_VERSAL_MODE2_READBACK_RO" : "SYSCTRL_MIO44_MODE2_Rdbk",
+			"SYSCTLR_VERSAL_MODE3_READBACK_RO" : "SYSCTRL_MIO45_MODE3_Rdbk",
+			"SYSCTLR_POR_B_LS" : "SYSCTRL_MIO30_DUT_POR",
+			"SYSCTLR_VERSAL_POR_B_READBACK_RO" : "SYSCTRL_MIO46_DUT_POR_Rd",
+			"VERSAL_ERROR_OUT_LS_RO" : "SYSCTRL_MIO28_DUT_ERR_Rd",
+			"VERSAL_DONE_RO" : "SYSCTRL_MIO29_DUT_DONE",
+			"DPL_EN" : "DPL_EN",
+			"DSYSTEM_EN" : "DSYSTEM_EN",
+			"DFPD_EN" : "DFPD_EN",
+			"DLPD_EN" : "DLPD_EN",
+			"USB_MUX_SEL" : "USB_MUX_SEL",
+			"EEPROM_WP" : "SYSCTRL_HPA03N_EEPROM_WC_B",
+			"SYSCTRL_GPO0" : "SYSCTLR_HPA00_CCN_GPO0",
+			"SYSCTRL_GPO1" : "SYSCTLR_HPA00_CCP_CLK_GPO1",
+			"SYSCTRL_GPO2" : "SYSCTLR_HPA04N_GPO2",
+			"SYSCTRL_GPO3" : "SYSCTLR_HPA04P_GPO3"
+		}
+	}
+}

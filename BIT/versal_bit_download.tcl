@@ -52,10 +52,7 @@ if {$action == 0 || $action == 1} {
     dow $elf
 
     # Connect to 'jtagterminal'
-    if {$dut == "versal"} {
-        set sock [jtagterminal -start -socket]
-        exec nc localhost $sock &
-    }
+    set sock [start_jtagterminal $dut]
 
     # Run the elf binary
     con
@@ -72,14 +69,13 @@ if {$action == 0 || $action == 1} {
 if {$action == 0 || $action == 2} {
     if {$dut == "versal"} {
         apu_connect
-
-        # Re-connect to 'jtagterminal', if it is not already connected
-        if { $sock == "" } {
-            set sock [jtagterminal -start -socket]
-            exec nc localhost $sock &
-        }
     } else {
         spartanup_connect
+    }
+
+    # Re-connect to 'jtagterminal', if it is not already connected
+    if {$sock == ""} {
+        set sock [start_jtagterminal $dut]
     }
 
     # Set BIT test index

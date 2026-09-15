@@ -438,3 +438,22 @@ proc spartanup_connect {} {
     after 3000
     targets -set -nocase -filter {name =~ "*Hart*"}
 }
+
+# Start 'jtagterminal' to capture the BIT log over JTAG and return its
+# socket.  On 'spartanup' the log comes out of the MDM UART, which is a
+# separate JTAG node, so select it for the duration of the call and return
+# to the Hart.
+proc start_jtagterminal {dut} {
+    if {$dut == "spartanup"} {
+        targets -set -nocase -filter {name =~ "*RISC-V at USER*"}
+    }
+
+    set sock [jtagterminal -start -socket]
+    exec nc localhost $sock &
+
+    if {$dut == "spartanup"} {
+        targets -set -nocase -filter {name =~ "*Hart*"}
+    }
+
+    return $sock
+}

@@ -48,6 +48,8 @@
 #define ONBOARD_EEPROM_PATH	"/sys/bus/i2c/devices/*/eeprom_cc*"
 #define SC_BOARD_ID		"/bin/sc-board-id"
 #define RAFT_CLI	"/usr/share/raft/examples/python/pmtool/pm-cmd.py"
+#define PMCAPTURE_SOCK	"/run/pmcapture/control.sock"
+#define PMCAPTURE_TIMEOUT	1	/* seconds */
 #define GPIO_DONE	"VERSAL_DONE"
 
 #define SC_INFO(msg, ...) fprintf(stdout, msg "\n", ##__VA_ARGS__);
@@ -540,6 +542,8 @@ int Get_Temperature(Temperature_t *);
 int Fan_Op(void);
 int Set_JTAGSelect(char *);
 int Parse_JSON(const char *, Plat_Devs_t *);
+int Pmcapture_Lock(void);
+void Pmcapture_Unlock(void);
 int QSFP_ModuleSelect(SFP_t *, int);
 int Reset_Op(void);
 int Set_AltBootMode(int);

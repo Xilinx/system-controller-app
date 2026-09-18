@@ -17,6 +17,7 @@
 #include <libgen.h>
 #include <sys/stat.h>
 #include <sys/mman.h>
+#include <sys/time.h>
 #include <stdint.h>
 #include "sc_app.h"
 
@@ -2690,6 +2691,275 @@ Check_Config_File(char *Name, char *Value, int *Found)
 	}
 
 	return 0;
+}
+
+/*
+ * Coarse exclusive window on the pmcapture daemon.
+ *
+ * sc_appd brackets each sc_app transaction with Pmcapture_Lock() and
+ * Pmcapture_Unlock() so board operations and an active power capture never
+ * drive the shared I2C bus at the same time.  Arbitration is cooperative over
+ * the pmcapture control socket, and the rule is to fail closed: the bus
+ * is touched only when an acquire was granted.
+ *
+ * An SC image that does not run pmcapture is the one exception.  There is no
+ * socket, so nothing is arbitrating and nothing else is sampling, and the
+ * handshake is skipped for a command that then runs as it always has.  Once a
+ * socket exists the daemon is expected to answer, so everything else fails the
+ * command instead of driving the bus unarbitrated: a stale socket refusing
+ * connect(), a daemon that accepts and never replies, a closed connection, an
+ * unreadable reply, or an outright refusal.
+ */
+static int I2C_Lock_Held;
+
+/*
+ * Bound send and receive on the control socket.
+ *
+ * connect() to a Unix socket succeeds or fails at once, so an absent daemon
+ * is already dealt with before this runs.  What this guards is a daemon that
+ * accepts the connection and then never answers: pmcapture serves each
+ * connection on its own thread but serializes the handlers on a single lock,
+ * so a handler that stalls while holding it leaves every other client
+ * connected and waiting.  From this end a peer that is merely slow is
+ * indistinguishable from one that will never reply, so nothing but a timeout
+ * can end the wait, and on a blocking socket send() and recv() would wait
+ * forever.
+ */
+static int
+Pmcapture_Set_Timeouts(int FD)
+{
+	struct timeval Timeout;
+
+	Timeout.tv_sec = PMCAPTURE_TIMEOUT;
+	Timeout.tv_usec = 0;
+	if (setsockopt(FD, SOL_SOCKET, SO_SNDTIMEO, &Timeout,
+		       sizeof(Timeout)) == -1) {
+		return -1;
+	}
+
+	if (setsockopt(FD, SOL_SOCKET, SO_RCVTIMEO, &Timeout,
+		       sizeof(Timeout)) == -1) {
+		return -1;
+	}
+
+	return 0;
+}
+
+/*
+ * Send one JSON line to pmcapture and read the first line of the reply.
+ *
+ * The request is one JSON object on a single line, and it must already carry
+ * the terminating newline that tells pmcapture the line is complete.
+ *
+ * The reply is one JSON object on a single newline-terminated line, and it is
+ * one of two kinds.  Either "ok" is true, which covers an acquire that was
+ * granted, an acquire this process already holds, and a release that was
+ * accepted or found nothing locked; or "ok" is false and an "error" string
+ * says why, which covers a refusal for contention as well as a request
+ * pmcapture could not read.  Everything besides "ok" is informational here,
+ * such as the current holder on a grant, and the caller reads what it needs
+ * with Pmcapture_JSON_Value().
+ *
+ * On return the Response buffer contains that line as a C string, with the
+ * newline replaced by a NUL and anything sent after it dropped.  Nothing is
+ * validated as JSON, and a first line longer than Response_Size - 1 is kept
+ * truncated, so a cut that loses "ok" reads as no grant.
+ *
+ * Returns 0 when at least one byte of reply arrived, and -1 on an empty reply
+ * or on any socket error, including a timeout.
+ */
+static int
+Pmcapture_Exchange(const char *Request, char *Response, size_t Response_Size)
+{
+	int FD;
+	struct sockaddr_un Addr;
+	ssize_t Count;
+	size_t Total, Sent, Filled;
+	char *New_Line;
+
+	/* No room for even the NUL that terminates the reply */
+	if (Response_Size == 0) {
+		return -1;
+	}
+
+	FD = socket(AF_UNIX, SOCK_STREAM, 0);
+	if (FD == -1) {
+		return -1;
+	}
+
+	/* Address the daemon's control socket by path */
+	(void) memset(&Addr, 0, sizeof(Addr));
+	Addr.sun_family = AF_UNIX;
+	(void) snprintf(Addr.sun_path, sizeof(Addr.sun_path), "%s",
+			PMCAPTURE_SOCK);
+
+	/* A Unix socket answers connect() at once, so this cannot block */
+	if (connect(FD, (struct sockaddr *)&Addr, sizeof(Addr)) == -1) {
+		(void) close(FD);
+		return -1;
+	}
+
+	/* Everything past this point has to be bounded in time */
+	if (Pmcapture_Set_Timeouts(FD) == -1) {
+		(void) close(FD);
+		return -1;
+	}
+
+	/*
+	 * strlen() leaves out the NUL, so what goes on the wire is the JSON and
+	 * its newline, which is the framing the daemon reads.  send() may accept
+	 * fewer bytes than asked, so resend until the whole request is out.
+	 */
+	Total = strlen(Request);
+	/* strcspn() stops at the framing newline, which the log line adds back */
+	SC_INFO("request to arbiter: %.*s", (int)strcspn(Request, "\n"),
+		Request);
+	Sent = 0;
+	while (Sent < Total) {
+		Count = send(FD, &Request[Sent], Total - Sent, MSG_NOSIGNAL);
+		if (Count <= 0) {
+			(void) close(FD);
+			return -1;
+		}
+
+		Sent += (size_t)Count;
+	}
+
+	/*
+	 * Read until the newline that ends the reply, leaving room for the NUL.
+	 * A stream socket can split the line across several recv() calls, so
+	 * the buffer is searched again after each one.
+	 */
+	Filled = 0;
+	while (Filled < (Response_Size - 1)) {
+		Count = recv(FD, &Response[Filled],
+			     Response_Size - 1 - Filled, 0);
+		/* Timeout, error or a peer that closed: keep what arrived */
+		if (Count <= 0) {
+			break;
+		}
+
+		Filled += (size_t)Count;
+		Response[Filled] = '\0';
+		/* End the string at the newline and ignore any trailing bytes */
+		New_Line = strchr(Response, '\n');
+		if (New_Line != NULL) {
+			*New_Line = '\0';
+			break;
+		}
+	}
+
+	(void) close(FD);
+	/* Nothing at all came back, so there is no "ok" for the caller to read */
+	if (Filled == 0) {
+		return -1;
+	}
+
+	SC_INFO("reply from arbiter: %s", Response);
+
+	return 0;
+}
+
+/*
+ * Locate the value of one field in pmcapture's reply.  The acquire and release
+ * responses are flat objects, so no nesting or escape handling is needed.
+ */
+static const char *
+Pmcapture_JSON_Value(const char *Response, const char *Key)
+{
+	char Pattern[STRLEN_MAX];
+	const char *Value;
+
+	(void) snprintf(Pattern, sizeof(Pattern), "\"%s\"", Key);
+	Value = strstr(Response, Pattern);
+	if (Value == NULL) {
+		return NULL;
+	}
+
+	Value += strlen(Pattern);
+	while (*Value == ' ' || *Value == '\t') {
+		Value++;
+	}
+
+	if (*Value != ':') {
+		return NULL;
+	}
+
+	Value++;
+	while (*Value == ' ' || *Value == '\t') {
+		Value++;
+	}
+
+	return Value;
+}
+
+/*
+ * Request an exclusive window from pmcapture.  Returns 0 when the window was
+ * granted, and when no socket exists at all.  Returns -1 whenever a socket is
+ * present and no window was granted, whatever the cause.
+ */
+int
+Pmcapture_Lock(void)
+{
+	char Request[SYSCMD_MAX];
+	char Response[SOCKBUF_MAX];
+	const char *Ok;
+
+	I2C_Lock_Held = 0;
+
+	/*
+	 * No socket means no pmcapture daemon is running, so stay silent and
+	 * let the command run.
+	 */
+	if (access(PMCAPTURE_SOCK, F_OK) == -1) {
+		return 0;
+	}
+
+	(void) snprintf(Request, sizeof(Request),
+			"{\"cmd\":\"acquire\",\"holder\":\"sc_appd\",\"pid\":%d}\n",
+			(int)getpid());
+
+	/* An unreachable socket is considered a failure to run the command */
+	if (Pmcapture_Exchange(Request, Response, sizeof(Response)) != 0) {
+		SC_INFO("no reply from arbiter on %s", PMCAPTURE_SOCK);
+		SC_ERR("I2C access permission was not granted by the arbiter");
+		return -1;
+	}
+
+	Ok = Pmcapture_JSON_Value(Response, "ok");
+	if (Ok != NULL && strncmp(Ok, "true", strlen("true")) == 0) {
+		I2C_Lock_Held = 1;
+		return 0;
+	}
+
+	SC_ERR("I2C access permission was not granted by the arbiter");
+	return -1;
+}
+
+/*
+ * Release the exclusive window if this transaction acquired it.
+ */
+void
+Pmcapture_Unlock(void)
+{
+	char Request[SYSCMD_MAX];
+	char Response[SOCKBUF_MAX];
+
+	if (I2C_Lock_Held == 0) {
+		return;
+	}
+
+	I2C_Lock_Held = 0;
+	(void) snprintf(Request, sizeof(Request),
+			"{\"cmd\":\"release\",\"holder\":\"sc_appd\",\"pid\":%d}\n",
+			(int)getpid());
+
+	/*
+	 * Best effort: a release that never lands is cleared by the release of
+	 * the next sc_appd transaction, by a pmcapture restart, or by pmcapture
+	 * reclaiming the window once sc_appd exits.
+	 */
+	(void) Pmcapture_Exchange(Request, Response, sizeof(Response));
 }
 
 /* fan_tach IP: S00 control, S01 tach counter, S02 AXI timer gate */

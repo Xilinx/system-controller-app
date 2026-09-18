@@ -241,10 +241,19 @@ typedef enum {
 	COMMAND_MAX,
 } CmdId_t;
 
+/*
+ * Commands that may access the I2C buses pmcapture samples are tagged with
+ * the I2C_Arbitration flag.  Those commands check with the pmcapture daemon
+ * to obtain I2C access permission before they run.  If the daemon is busy
+ * capturing power samples, the command fails rather than interrupt the
+ * capture operation.  A command that only reaches a device on a dedicated
+ * bus is left untagged, since it cannot contend with a capture.
+ */
 typedef struct {
 	CmdId_t	CmdId;
 	char CmdStr[STRLEN_MAX];
 	int (*CmdOps)(void);
+	bool I2C_Arbitration;
 } Command_t;
 
 static Command_t Commands[] = {
@@ -254,7 +263,7 @@ static Command_t Commands[] = {
 	{ .CmdId = FAN, .CmdStr = "fan", .CmdOps = Fan_Op, },
 	{ .CmdId = LISTFEATURE, .CmdStr = "listfeature", .CmdOps = Feature_Ops, },
 	{ .CmdId = LISTEEPROM, .CmdStr = "listeeprom", .CmdOps = EEPROM_Ops, },
-	{ .CmdId = GETEEPROM, .CmdStr = "geteeprom", .CmdOps = EEPROM_Ops, },
+	{ .CmdId = GETEEPROM, .CmdStr = "geteeprom", .CmdOps = EEPROM_Ops, .I2C_Arbitration = true, },
 	{ .CmdId = LISTTEMP, .CmdStr = "listtemp", .CmdOps = Temperature_Ops, },
 	{ .CmdId = GETTEMP, .CmdStr = "gettemp", .CmdOps = Temperature_Ops, },
 	{ .CmdId = LISTBOOTMODE, .CmdStr = "listbootmode", .CmdOps = BootMode_Ops, },
@@ -263,46 +272,46 @@ static Command_t Commands[] = {
 	{ .CmdId = LISTJTAGSELECT, .CmdStr = "listJTAGselect", .CmdOps = JTAGSelect_Ops, },
 	{ .CmdId = SETJTAGSELECT, .CmdStr = "setJTAGselect", .CmdOps = JTAGSelect_Ops, },
 	{ .CmdId = LISTCLOCK, .CmdStr = "listclock", .CmdOps = Clock_Ops, },
-	{ .CmdId = GETCLOCK, .CmdStr = "getclock", .CmdOps = Clock_Ops, },
-	{ .CmdId = GETMEASUREDCLOCK, .CmdStr = "getmeasuredclock", .CmdOps = Clock_Ops, },
-	{ .CmdId = SETCLOCK, .CmdStr = "setclock", .CmdOps = Clock_Ops, },
-	{ .CmdId = SETBOOTCLOCK, .CmdStr = "setbootclock", .CmdOps = Clock_Ops, },
-	{ .CmdId = RESTORECLOCK, .CmdStr = "restoreclock", .CmdOps = Clock_Ops, },
+	{ .CmdId = GETCLOCK, .CmdStr = "getclock", .CmdOps = Clock_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = GETMEASUREDCLOCK, .CmdStr = "getmeasuredclock", .CmdOps = Clock_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = SETCLOCK, .CmdStr = "setclock", .CmdOps = Clock_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = SETBOOTCLOCK, .CmdStr = "setbootclock", .CmdOps = Clock_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = RESTORECLOCK, .CmdStr = "restoreclock", .CmdOps = Clock_Ops, .I2C_Arbitration = true, },
 	{ .CmdId = LISTVOLTAGE, .CmdStr = "listvoltage", .CmdOps = Voltage_Ops, },
-	{ .CmdId = GETVOLTAGE, .CmdStr = "getvoltage", .CmdOps = Voltage_Ops, },
-	{ .CmdId = SETVOLTAGE, .CmdStr = "setvoltage", .CmdOps = Voltage_Ops, },
-	{ .CmdId = SETBOOTVOLTAGE, .CmdStr = "setbootvoltage", .CmdOps = Voltage_Ops, },
-	{ .CmdId = RESTOREVOLTAGE, .CmdStr = "restorevoltage", .CmdOps = Voltage_Ops, },
+	{ .CmdId = GETVOLTAGE, .CmdStr = "getvoltage", .CmdOps = Voltage_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = SETVOLTAGE, .CmdStr = "setvoltage", .CmdOps = Voltage_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = SETBOOTVOLTAGE, .CmdStr = "setbootvoltage", .CmdOps = Voltage_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = RESTOREVOLTAGE, .CmdStr = "restorevoltage", .CmdOps = Voltage_Ops, .I2C_Arbitration = true, },
 	{ .CmdId = LISTPOWER, .CmdStr = "listpower", .CmdOps = Power_Ops, },
-	{ .CmdId = GETPOWER, .CmdStr = "getpower", .CmdOps = Power_Ops, },
-	{ .CmdId = GETCALPOWER, .CmdStr = "getcalpower", .CmdOps = Power_Ops, },
-	{ .CmdId = GETINA226, .CmdStr = "getINA226", .CmdOps = Power_Ops, },
-	{ .CmdId = SETINA226, .CmdStr = "setINA226", .CmdOps = Power_Ops, },
+	{ .CmdId = GETPOWER, .CmdStr = "getpower", .CmdOps = Power_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = GETCALPOWER, .CmdStr = "getcalpower", .CmdOps = Power_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = GETINA226, .CmdStr = "getINA226", .CmdOps = Power_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = SETINA226, .CmdStr = "setINA226", .CmdOps = Power_Ops, .I2C_Arbitration = true, },
 	{ .CmdId = LISTPOWERDOMAIN, .CmdStr = "listpowerdomain", .CmdOps = Power_Domain_Ops, },
-	{ .CmdId = POWERDOMAIN, .CmdStr = "powerdomain", .CmdOps = Power_Domain_Ops, },
+	{ .CmdId = POWERDOMAIN, .CmdStr = "powerdomain", .CmdOps = Power_Domain_Ops, .I2C_Arbitration = true, },
 	{ .CmdId = LISTWORKAROUND, .CmdStr = "listworkaround", .CmdOps = Workaround_Ops, },
-	{ .CmdId = WORKAROUND, .CmdStr = "workaround", .CmdOps = Workaround_Ops, },
+	{ .CmdId = WORKAROUND, .CmdStr = "workaround", .CmdOps = Workaround_Ops, .I2C_Arbitration = true, },
 	{ .CmdId = LISTBIT, .CmdStr = "listBIT", .CmdOps = BIT_Ops, },
 	{ .CmdId = DESCRIBEBIT, .CmdStr = "describeBIT", .CmdOps = BIT_Ops, },
-	{ .CmdId = BIT, .CmdStr = "BIT", .CmdOps = BIT_Ops, },
+	{ .CmdId = BIT, .CmdStr = "BIT", .CmdOps = BIT_Ops, .I2C_Arbitration = true, },
 	{ .CmdId = LISTDDR, .CmdStr = "listddr", .CmdOps = DDR_Ops, },
-	{ .CmdId = GETDDR, .CmdStr = "getddr", .CmdOps = DDR_Ops, },
+	{ .CmdId = GETDDR, .CmdStr = "getddr", .CmdOps = DDR_Ops, .I2C_Arbitration = true, },
 	{ .CmdId = LISTGPIO, .CmdStr = "listgpio", .CmdOps = GPIO_Ops, },
-	{ .CmdId = GETGPIO, .CmdStr = "getgpio", .CmdOps = GPIO_Ops, },
-	{ .CmdId = SETGPIO, .CmdStr = "setgpio", .CmdOps = GPIO_Ops, },
-	{ .CmdId = SETINPUTGPIO, .CmdStr = "setinputgpio", .CmdOps = GPIO_Ops, },
+	{ .CmdId = GETGPIO, .CmdStr = "getgpio", .CmdOps = GPIO_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = SETGPIO, .CmdStr = "setgpio", .CmdOps = GPIO_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = SETINPUTGPIO, .CmdStr = "setinputgpio", .CmdOps = GPIO_Ops, .I2C_Arbitration = true, },
 	{ .CmdId = LISTIOEXP, .CmdStr = "listioexp", .CmdOps = IO_Exp_Ops, },
-	{ .CmdId = GETIOEXP, .CmdStr = "getioexp", .CmdOps = IO_Exp_Ops, },
-	{ .CmdId = SETDIRIOEXP, .CmdStr = "setdirioexp", .CmdOps = IO_Exp_Ops, },
-	{ .CmdId = SETOUTIOEXP, .CmdStr = "setoutioexp", .CmdOps = IO_Exp_Ops, },
-	{ .CmdId = RESTOREIOEXP, .CmdStr = "restoreioexp", .CmdOps = IO_Exp_Ops, },
-	{ .CmdId = LISTSFP, .CmdStr = "listSFP", .CmdOps = SFP_Ops, },
-	{ .CmdId = GETSFP, .CmdStr = "getSFP", .CmdOps = SFP_Ops, },
-	{ .CmdId = LISTEBM, .CmdStr = "listEBM", .CmdOps = EBM_Ops, },
-	{ .CmdId = GETEBM, .CmdStr = "getEBM", .CmdOps = EBM_Ops, },
-	{ .CmdId = LISTFMC, .CmdStr = "listFMC", .CmdOps = FMC_Ops, },
+	{ .CmdId = GETIOEXP, .CmdStr = "getioexp", .CmdOps = IO_Exp_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = SETDIRIOEXP, .CmdStr = "setdirioexp", .CmdOps = IO_Exp_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = SETOUTIOEXP, .CmdStr = "setoutioexp", .CmdOps = IO_Exp_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = RESTOREIOEXP, .CmdStr = "restoreioexp", .CmdOps = IO_Exp_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = LISTSFP, .CmdStr = "listSFP", .CmdOps = SFP_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = GETSFP, .CmdStr = "getSFP", .CmdOps = SFP_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = LISTEBM, .CmdStr = "listEBM", .CmdOps = EBM_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = GETEBM, .CmdStr = "getEBM", .CmdOps = EBM_Ops, .I2C_Arbitration = true, },
+	{ .CmdId = LISTFMC, .CmdStr = "listFMC", .CmdOps = FMC_Ops, .I2C_Arbitration = true, },
 	{ .CmdId = LISTFMCVOLTAGE, .CmdStr = "listFMCvoltage", .CmdOps = FMC_Ops, },
-	{ .CmdId = GETFMC, .CmdStr = "getFMC", .CmdOps = FMC_Ops, },
+	{ .CmdId = GETFMC, .CmdStr = "getFMC", .CmdOps = FMC_Ops, .I2C_Arbitration = true, },
 	{ .CmdId = LOADPDI, .CmdStr = "loadPDI", .CmdOps = PDI_Ops, },
 	{ .CmdId = SETBOOTPDI, .CmdStr = "setbootPDI", .CmdOps = PDI_Ops, },
 	{ .CmdId = RESETBOOTPDI, .CmdStr = "resetbootPDI", .CmdOps = PDI_Ops, },
@@ -325,6 +334,14 @@ main()
 	char *Argv[ITEMS_MAX];
 	int Ret = -1;
 	int Valid_Command;
+
+	/*
+	 * Under systemd stdout is a pipe, which glibc buffers in 4 KB blocks,
+	 * so SC_INFO lines would reach the journal in bursts and out of order
+	 * against the unbuffered SC_ERR lines.  Line buffering puts each one in
+	 * the journal as it happens, on every path through the command loop.
+	 */
+	(void) setvbuf(stdout, NULL, _IOLBF, 0);
 
 	SC_INFO(">>> Begin");
 
@@ -433,10 +450,11 @@ main()
 			goto Next;
 		}
 
-		if ((Ret = Constraint_Pre_Ops()) != 0) {
-			goto Next;
-		}
-
+		/*
+		 * Resolve the command before arbitrating, so that commands
+		 * which never reach a shared bus can skip the handshake and an
+		 * unknown command is rejected without disturbing a capture.
+		 */
 		for (int i = 0; i < COMMAND_MAX; i++) {
 			if (strcmp(Command_Arg, (char *)Commands[i].CmdStr) == 0) {
 				Command = Commands[i];
@@ -450,8 +468,22 @@ main()
 			goto Next;
 		}
 
+		/*
+		 * Take the pmcapture window before Constraint_Pre_Ops(), which
+		 * may run external scripts that touch the same buses.
+		 */
+		if (Command.I2C_Arbitration && Pmcapture_Lock() != 0) {
+			goto Next;
+		}
+
+		if ((Ret = Constraint_Pre_Ops()) != 0) {
+			goto Release;
+		}
+
 		(void) (*Command.CmdOps)();
 		fflush(stdout);
+Release:
+		Pmcapture_Unlock();
 Next:
 		for (int i = 0; i < Argc; i++) {
 			free(Argv[i]);

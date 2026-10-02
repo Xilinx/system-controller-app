@@ -15,12 +15,13 @@ from smbus2 import SMBus, i2c_msg
 
 Runtime_Ext = ".csv"
 EEPROM_Ext = ".eeprom.py"
+EEPROM_Final_Ext = ".eeprom.final.py"
 
 Clock_Dir = "/usr/share/system-controller-app/.sc_app/vendor_clock/"
 Default_CF_Dir = "/usr/share/system-controller-app/BIT/clock_files/"
 Custom_CF_Dir = "/data/clock_files/"
 
-global EEPROM_Size, EEPROM_Device_ID, EEPROM_Config_Word, EEPROM_Page_ID
+global EEPROM_Device_ID, EEPROM_Config_Word
 
 #
 # This function reads in a file with 'Runtime_Ext' format into a list
@@ -58,7 +59,7 @@ def EEPROM_Files(Directory, Board_Prefix=None):
     Files = []
     if os.path.exists(Directory):
         for File in os.listdir(Directory):
-            if File.endswith(EEPROM_Ext):
+            if File.endswith(EEPROM_Ext) or File.endswith(EEPROM_Final_Ext):
                 if Board_Prefix is not None and not File.startswith(Board_Prefix):
                     continue
                 File_Path = os.path.join(Directory, File)
@@ -183,7 +184,11 @@ def Discover_Clock(I2C_Bus, I2C_Addr, Chip, Clock_Name, Default_Design):
     Files += EEPROM_Files(Custom_CF_Dir)
     for File in Files:
         if EEPROM_Compare(File, I2C_Bus, I2C_Addr, 0):
-            print(os.path.basename(File.strip(EEPROM_Ext)))
+            Name = os.path.basename(File)
+            if Name.endswith(EEPROM_Final_Ext):
+                print(Name[:-len(EEPROM_Final_Ext)])
+            else:
+                print(Name[:-len(EEPROM_Ext)])
             return
     print("ERROR: could not identify the design for clock '" + Clock_Name + "'")
     exit(-1)
@@ -202,7 +207,7 @@ def Find_Clock_File(Chip, Design, Extension):
     #
     # Validate that the design file for programming EEPROM is generated correctly
     #
-    if (Extension == EEPROM_Ext):
+    if (Extension == EEPROM_Ext or Extension == EEPROM_Final_Ext):
         #
         # On SCU200, the default EEPROM image programs five different designs at
         # different offsets in EEPROM; a single-design header check does not apply
@@ -220,8 +225,8 @@ def Find_Clock_File(Chip, Design, Extension):
         #
         First_Line = EEPROM_Identifier[2:]
         First_Four_Bytes = [First_Line[i:i+2] for i in range(0, len(First_Line), 2)]
-        EEPROM_Identifier = [EEPROM_Size, EEPROM_Device_ID, EEPROM_Config_Word, EEPROM_Page_ID]
-        if (First_Four_Bytes != EEPROM_Identifier):
+        EEPROM_Identifier = [EEPROM_Device_ID, EEPROM_Config_Word]
+        if (First_Four_Bytes[1:3] != EEPROM_Identifier):
             print("ERROR: file '" + File + "' is not generated correctly")
             exit(-1)
 
@@ -279,10 +284,8 @@ if (len(glob.glob(Default_Design_Search)) != 0):
 #
 # EEPROM identifier data
 #
-EEPROM_Size= "00"
 EEPROM_Device_ID = "69"
 EEPROM_Config_Word = "01"
-EEPROM_Page_ID = "00"
 
 
 if (Command == "setclock" or Command == "setbootclock"):
@@ -311,8 +314,11 @@ elif Command == "setbootclock":
 
     EEPROM_File = Find_Clock_File(Chip, Clock_Design, EEPROM_Ext)
     if not EEPROM_File:
-        print("ERROR: failed to find EEPROM clock file '" + Clock_Design + "'")
-        exit(-1)
+        EEPROM_File = Find_Clock_File(Chip, Clock_Design, EEPROM_Final_Ext)
+
+        if not EEPROM_File:
+            print("ERROR: failed to find EEPROM clock file '" + Clock_Design + "'")
+            exit(-1)
 
     Program_EEPROM(I2C_Bus, EEPROM_I2C_Addr, EEPROM_File)
     Program_Clock(I2C_Bus, I2C_Addr, Clock_Name, Runtime_File)
@@ -325,8 +331,11 @@ elif Command == "restoreclock":
 
     EEPROM_File = Find_Clock_File(Chip, Default_Design, EEPROM_Ext)
     if not EEPROM_File:
-        print("ERROR: failed to find EEPROM clock file '" + Default_Design + "'")
-        exit(-1)
+        EEPROM_File = Find_Clock_File(Chip, Default_Design, EEPROM_Final_Ext)
+
+        if not EEPROM_File:
+            print("ERROR: failed to find EEPROM clock file '" + Default_Design + "'")
+            exit(-1)
 
     Program_EEPROM(I2C_Bus, EEPROM_I2C_Addr, EEPROM_File)
     Program_Clock(I2C_Bus, I2C_Addr, Clock_Name, Runtime_File)

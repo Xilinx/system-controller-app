@@ -3,7 +3,7 @@
 
 	"VMK365" : {
 		"FEATURE" : {
-			"List" : ["eeprom", "bootmode", "temp", "gpio"]
+			"List" : ["eeprom", "bootmode", "clock", "temp", "gpio"]
 		},
 		"BOOTMODES" : {
 			"Mode_Lines" : ["SYSCTLR_VERSAL_MODE0", "SYSCTLR_VERSAL_MODE1",
@@ -21,6 +21,18 @@
 				"SC" : "0x0",
 				"FTDI" : "0x1",
 				"EXT" : "0x2"
+			}
+		},
+		"CLOCK" : {
+			"SiT95211_CLK" : {
+				"Name" : "SiT95211_CLK",
+				"Type" : "SIT95211",
+				"Vendor_Managed" : 1,
+				"Clock_File_Extensions" : [".csv", ".eeprom.final.py"],
+				"Default_Design" : "VMK365_SiT95211",
+				"I2C_Bus" : "/dev/i2c-4",
+				"I2C_Address" : "0x69",
+				"FPGA_Counter_Reg" : ["0xB0000000", "0xB0010000", "0x0", "0x0", "0x0", "0x0", "0xB0020000", "0x0", "0x0", "0x0", "0x0", "0x0"]
 			}
 		},
 		"Temperature" : {
@@ -73,6 +85,11 @@
 			"SYSCTRL_GPO1" : "SYSCTLR_HPA00_CCP_CLK_GPO1",
 			"SYSCTRL_GPO2" : "SYSCTLR_HPA04N_GPO2",
 			"SYSCTRL_GPO3" : "SYSCTLR_HPA04P_GPO3"
+		},
+		"Boot Config" : {
+			"PDI" : "system_wrapper.pdi",
+			"ImageID" : "0x18700001",
+			"UniqueID_Rev0" : "0x7c003368"
 		}
 	}
 }

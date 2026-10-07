@@ -3,7 +3,7 @@
 
 	"VMK365" : {
 		"FEATURE" : {
-			"List" : ["eeprom", "bootmode", "clock", "temp", "gpio"]
+			"List" : ["eeprom", "bootmode", "clock", "temp", "gpio", "SFP"]
 		},
 		"BOOTMODES" : {
 			"Mode_Lines" : ["SYSCTLR_VERSAL_MODE0", "SYSCTLR_VERSAL_MODE1",
@@ -84,7 +84,47 @@
 			"SYSCTRL_GPO0" : "SYSCTLR_HPA00_CCN_GPO0",
 			"SYSCTRL_GPO1" : "SYSCTLR_HPA00_CCP_CLK_GPO1",
 			"SYSCTRL_GPO2" : "SYSCTLR_HPA04N_GPO2",
-			"SYSCTRL_GPO3" : "SYSCTLR_HPA04P_GPO3"
+			"SYSCTRL_GPO3" : "SYSCTLR_HPA04P_GPO3",
+			"I2C0_SW_SEL" : "SYSCTRL_MIO65_I2C0_SW_SEL",
+			"QSFP_MODSELL" : "QSFP_MODSELL",
+			"QSFP_RESETL" : "QSFP_RESETL",
+			"QSFP_LPMODE" : "QSFP_LPMODE",
+			"QSFP_MODPRSL_RO" : "QSFP_MODPRSL",
+			"QSFP_INTL_RO" : "QSFP_INTL"
+		},
+		"SFPs" : {
+			"QSFP28" : {
+				"Name" : "QSFP28",
+				"Type" : "qsfp",
+				"I2C_Bus" : "/dev/i2c-20",
+				"I2C_Address" : "0x50",
+				"Access_Label" : "QSFP_MODSELL",
+				"Access_Level" : 0
+			},
+			"SFP28_P0" : {
+				"Name" : "SFP28_P0",
+				"Type" : "sfp",
+				"I2C_Bus" : "/dev/i2c-21",
+				"I2C_Address" : "0x50"
+			},
+			"SFP28_P1" : {
+				"Name" : "SFP28_P1",
+				"Type" : "sfp",
+				"I2C_Bus" : "/dev/i2c-22",
+				"I2C_Address" : "0x50"
+			},
+			"SFP28_P2" : {
+				"Name" : "SFP28_P2",
+				"Type" : "sfp",
+				"I2C_Bus" : "/dev/i2c-23",
+				"I2C_Address" : "0x50"
+			},
+			"SFP28_P3" : {
+				"Name" : "SFP28_P3",
+				"Type" : "sfp",
+				"I2C_Bus" : "/dev/i2c-24",
+				"I2C_Address" : "0x50"
+			}
 		},
 		"Boot Config" : {
 			"PDI" : "system_wrapper.pdi",

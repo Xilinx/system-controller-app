@@ -30,7 +30,7 @@
 				"Vendor_Managed" : 1,
 				"Clock_File_Extensions" : [".csv", ".eeprom.final.py"],
 				"Default_Design" : "VMK365_SiT95211",
-				"I2C_Bus" : "/dev/i2c-13",
+				"I2C_Bus" : "/dev/i2c-12",
 				"I2C_Address" : "0x69",
 				"FPGA_Counter_Reg" : ["0xB0000000", "0xB0010000", "0x0", "0x0", "0x0", "0x0", "0xB0020000", "0x0", "0x0", "0x0", "0x0", "0x0"]
 			}
@@ -95,7 +95,7 @@
 			"QSFP28" : {
 				"Name" : "QSFP28",
 				"Type" : "qsfp",
-				"I2C_Bus" : "/dev/i2c-4",
+				"I2C_Bus" : "/dev/i2c-3",
 				"I2C_Address" : "0x50",
 				"Access_Label" : "QSFP_MODSELL",
 				"Access_Level" : 0
@@ -103,25 +103,25 @@
 			"SFP28_P0" : {
 				"Name" : "SFP28_P0",
 				"Type" : "sfp",
-				"I2C_Bus" : "/dev/i2c-5",
+				"I2C_Bus" : "/dev/i2c-4",
 				"I2C_Address" : "0x50"
 			},
 			"SFP28_P1" : {
 				"Name" : "SFP28_P1",
 				"Type" : "sfp",
-				"I2C_Bus" : "/dev/i2c-6",
+				"I2C_Bus" : "/dev/i2c-5",
 				"I2C_Address" : "0x50"
 			},
 			"SFP28_P2" : {
 				"Name" : "SFP28_P2",
 				"Type" : "sfp",
-				"I2C_Bus" : "/dev/i2c-7",
+				"I2C_Bus" : "/dev/i2c-6",
 				"I2C_Address" : "0x50"
 			},
 			"SFP28_P3" : {
 				"Name" : "SFP28_P3",
 				"Type" : "sfp",
-				"I2C_Bus" : "/dev/i2c-8",
+				"I2C_Bus" : "/dev/i2c-7",
 				"I2C_Address" : "0x50"
 			}
 		},

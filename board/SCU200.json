@@ -187,12 +187,12 @@
 					"Level 0" : {
 						"Plat_BIT_Op" : "XSDB_BIT",
 						"TCL_File" : "versal_bit_download.tcl 0x107",
-						"Instruction" : "\n1- Connect to the 1st com port, baud rate 115200, to see output of the test.\n2- Look for LEDs (LED1 - LED8) on the board.\n3- After clicking 'OK' observe LEDs blinking, then turn on/off in sequence.\n4- Click 'OK' when you are ready.\n5- Image location=270,170, size=63,32.\n"
+						"Instruction" : "\n1- Connect to the 1st com port, baud rate 115200, to see output of the test.\n2- Look for LEDs (LED1 - LED8) on the board.\n3- After clicking 'OK' observe LEDs blinking, then turn on/off in sequence.\n4- Click 'OK' when you are ready.\n5- Image location=1680,1140, size=220,75.\n"
 					},
 					"Level 1" : {
 						"Plat_BIT_Op" : "XSDB_BIT",
 						"TCL_File" : "versal_bit_download.tcl 0x207",
-						"Instruction" : "\n1- Did you see the LEDs blinking and sequencing?\n2- Click 'Pass' if you observed it.\n3- Image location=270,170, size=63,32.\n"
+						"Instruction" : "\n1- Did you see the LEDs blinking and sequencing?\n2- Click 'Pass' if you observed it.\n3- Image location=1680,1140, size=220,75.\n"
 					}
 				}
 			},
@@ -204,7 +204,7 @@
 					"Level 0" : {
 						"Plat_BIT_Op" : "XSDB_BIT",
 						"TCL_File" : "versal_bit_download.tcl 0x108",
-						"Instruction" : "\n1- Connect to the 1st com port, baud rate 115200, to see output of the test.\n2- Look for push buttons SW6 (West), SW7 (East), SW9 (Center), SW11 (North), and SW12 (South) on the board.\n3- After clicking 'OK' press push buttons SW6, SW7, SW9, SW11, and SW12 in any order.\n4- Click 'OK' when ready.\n5- Image location=205,82, size=75,45.\n"
+						"Instruction" : "\n1- Connect to the 1st com port, baud rate 115200, to see output of the test.\n2- Look for push buttons SW6 (West), SW7 (East), SW9 (Center), SW11 (North), and SW12 (South) on the board.\n3- After clicking 'OK' press push buttons SW6, SW7, SW9, SW11, and SW12 in any order.\n4- Click 'OK' when ready.\n5- Image location=1260,630, size=380,330.\n"
 					},
 					"Level 1" : {
 						"Plat_BIT_Op" : "XSDB_BIT",
@@ -221,7 +221,7 @@
 					"Level 0" : {
 						"Plat_BIT_Op" : "XSDB_BIT",
 						"TCL_File" : "versal_bit_download.tcl 0x109",
-						"Instruction" : "\n1- Connect to the 1st com port, baud rate 115200, to see output of the test.\n2- Look for DIP switches (SW8) on the board.\n3- After clicking 'OK' turn On and then turn Off all DIP Switches.\n4- Click 'OK' when you are ready.\n5- Image location=465,300, size=40,63.\n"
+						"Instruction" : "\n1- Connect to the 1st com port, baud rate 115200, to see output of the test.\n2- Look for DIP switches (SW8) on the board.\n3- After clicking 'OK' turn On and then turn Off all DIP Switches.\n4- Click 'OK' when you are ready.\n5- Image location=2690,1750, size=160,250.\n"
 					},
 					"Level 1" : {
 						"Plat_BIT_Op" : "XSDB_BIT",

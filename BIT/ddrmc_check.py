@@ -22,6 +22,8 @@ import time
 import subprocess
 from chipscopy import create_session
 from chipscopy.utils.printer import printer
+from chipscopy.utils.logger import change_log_level
+change_log_level("CRITICAL")
 
 # Suppress ChipScoPy client/server version mismatch warning.
 printer.quiet = True
